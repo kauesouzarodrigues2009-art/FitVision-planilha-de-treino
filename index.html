@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FitVison — Planilha Digital de Treino</title>
+  
+  <!-- ESTILO 100% COMPATÍVEL COM GITHUB PAGES (HTTPS, HTML PURO) -->
+  <style>
+    :root{
+      --bg:#020408;
+      --glass:rgba(255,255,255,0.06);
+      --panel:rgba(255,255,255,0.04);
+      --accent:#7df9ff;
+      --accent2:#b37bff;
+      --muted:#b7c2d0;
+      font-family:Arial, Helvetica, sans-serif;
+    }
+    body{
+      margin:0;
+      background:var(--bg);
+      color:white;
+      min-height:100vh;
+    }
+    .wrap{
+      max-width:1000px;
+      margin:auto;
+      padding:20px;
+    }
+    header{
+      display:flex;
+      align-items:center;
+      gap:16px;
+    }
+    .logo{
+      width:60px;
+      height:60px;
+      border-radius:12px;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:bold;
+      font-size:20px;
+      color:#0c0c0c;
+    }
+    h1{margin:0}
+    .lead{color:var(--muted);margin-top:4px}
+
+    /* BOTÕES */
+    .btn{
+      background:linear-gradient(45deg,var(--accent),var(--accent2));
+      border:none;
+      padding:10px 14px;
+      border-radius:8px;
+      font-weight:bold;
+      cursor:pointer;
+      color:#0f0f10;
+    }
+    .ghost{
+      background:transparent;
+      border:1px solid var(--accent);
+      color:var(--accent);
+    }
+
+    /* TABELA */
+    table{
+      width:100%;
+      border-collapse:collapse;
+      margin-top:12px;
+    }
+    th{
+      text-align:left;
+      padding:10px;
+      background:var(--panel);
+    }
+    td{padding:8px; border-bottom:1px solid var(--glass)}
+    .cell{
+      width:100%;
+      background:transparent;
+      border:none;
+      color:white;
+    }
+    input.cell, select.cell{border-bottom:1px solid var(--glass)}
+
+    .sheet-card{
+      background:var(--glass);
+      padding:16px;
+      border-radius:10px;
+      margin-top:20px;
+    }
+
+    footer{
+      margin-top:20px;
+      color:var(--muted);
+      font-size:13px;
+      text-align:center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <header>
+      <div class="logo">FV</div>
+      <div>
+        <h1>FitVison — Planilha Digital</h1>
+        <div class="lead">Funciona 100% no GitHub Pages — HTML, CSS e JS puros</div>
+      </div>
+    </header>
+
+    <!-- BOTÕES PRINCIPAIS -->
+    <div style="margin-top:20px; display:flex; gap:10px; flex-wrap:wrap;">
+      <button class="btn" id="addRowBtn">+ Adicionar Exercício</button>
+      <button class="btn ghost" id="saveBtn">Salvar</button>
+      <button class="btn ghost" id="clearBtn">Limpar</button>
+      <button class="btn ghost" id="exportBtn">Exportar JSON</button>
+      <button class="btn ghost" id="importBtn">Importar JSON</button>
+      <a class="btn ghost" href="https://chat.openai.com" target="_blank">Abrir ChatGPT</a>
+    </div>
+
+    <!-- PLANILHA -->
+    <div class="sheet-card">
+      <label>Título:</label>
+      <input id="sheetTitle" class="cell" placeholder="Ex: Treino A — Hipertrofia" />
+
+      <table>
+        <thead>
+          <tr>
+            <th>Exercício</th>
+            <th>Séries x Reps</th>
+            <th>Observações</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="sheetBody"></tbody>
+      </table>
+
+      <p style="color:var(--muted); margin-top:10px; font-size:14px;">
+        Use o ChatGPT para gerar treinos e cole aqui. Seus dados ficam no navegador (localStorage).
+      </p>
+    </div>
+
+    <footer>FitVison — Código pronto para GitHub Pages</footer>
+  </div>
+
+<!-- JAVASCRIPT TOTALMENTE COMPATÍVEL COM GITHUB PAGES -->
+<script>
+  const STORAGE_KEY = "fitvison_sheet";
+  const sheetBody = document.getElementById("sheetBody");
+  const sheetTitle = document.getElementById("sheetTitle");
+
+  function escapeHtml(s){
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  function addRow(name="", sets="", note=""){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><input class="cell" data-name value="${escapeHtml(name)}"></td>
+      <td><input class="cell" data-sets value="${escapeHtml(sets)}"></td>
+      <td><input class="cell" data-note value="${escapeHtml(note)}"></td>
+      <td>
+        <button class="btn ghost" onclick="this.closest('tr').remove()">Apagar</button>
+      </td>
+    `;
+    sheetBody.appendChild(tr);
+  }
+
+  function save(){
+    const rows = [];
+    sheetBody.querySelectorAll("tr").forEach(tr =>{
+      const name = tr.querySelector("[data-name]").value;
+      const sets = tr.querySelector("[data-sets]").value;
+      const note = tr.querySelector("[data-note]").value;
+      rows.push({name,sets,note});
+    });
+
+    const data = {
+      title: sheetTitle.value,
+      rows
+    };
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    alert("Salvo!");
+  }
+
+  function load(){
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    try{
+      const data = JSON.parse(raw);
+      sheetTitle.value = data.title || "";
+      (data.rows || []).forEach(r => addRow(r.name, r.sets, r.note));
+    }catch(e){console.error(e)}
+  }
+
+  function clearAll(){
+    if(confirm("Apagar tudo?")){
+      sheetBody.innerHTML = "";
+      sheetTitle.value = "";
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  }
+
+  function exportJSON(){
+    const blob = new Blob([localStorage.getItem(STORAGE_KEY) || "{}"], {
+      type: "application/json"
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "fitvison.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importJSON(){
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "application/json";
+    input.onchange = async e =>{
+      const file = e.target.files[0];
+      if(!file) return;
+      try{
+        const text = await file.text();
+        const data = JSON.parse(text);
+        sheetBody.innerHTML = "";
+        sheetTitle.value = data.title || "";
+        (data.rows || []).forEach(r => addRow(r.name, r.sets, r.note));
+        save();
+      }catch(err){ alert("Erro ao importar JSON"); }
+    };
+    input.click();
+  }
+
+  // EVENTOS
+  document.getElementById("addRowBtn").onclick = () => addRow();
+  document.getElementById("saveBtn").onclick = save;
+  document.getElementById("clearBtn").onclick = clearAll;
+  document.getElementById("exportBtn").onclick = exportJSON;
+  document.getElementById("importBtn").onclick = importJSON;
+
+  load();
+</script>
+
+</body>
+</html>
